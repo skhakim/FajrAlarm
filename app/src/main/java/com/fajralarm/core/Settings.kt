@@ -68,6 +68,11 @@ class Settings(context: Context) {
         get() = p.getString("solved_day", "")!!
         set(v) = p.edit().putString("solved_day", v).apply()
 
+    /** True when the system refused to schedule exact alarms (permission missing). Shown as a setup item. */
+    var alarmsBlocked: Boolean
+        get() = p.getBoolean("alarms_blocked", false)
+        set(v) = p.edit().putBoolean("alarms_blocked", v).apply()
+
     private fun readPlace(k: String): Place? =
         if (p.contains("${k}_lat")) Place(p.getFloat("${k}_lat", 0f).toDouble(), p.getFloat("${k}_lng", 0f).toDouble()) else null
 

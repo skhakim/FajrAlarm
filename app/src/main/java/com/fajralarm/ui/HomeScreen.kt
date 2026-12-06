@@ -157,6 +157,7 @@ fun HomeScreen(resumeTick: Int) {
     }
     val needFullScreen = remember(rev, resumeTick) { Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent() }
     val needLocation = remember(rev, resumeTick) { s.autoLocation && !LocationHelper.hasPermission(ctx) }
+    val needExact = remember(rev, resumeTick) { s.alarmsBlocked }
 
     val insets = WindowInsets.systemBars.asPaddingValues()
     LazyColumn(
@@ -175,7 +176,7 @@ fun HomeScreen(resumeTick: Int) {
         }
         item { Hero(plan, now, solvedToday, s.enabled, s.place != null) }
 
-        if (needLocation || needNotif || needFullScreen) {
+        if (needLocation || needNotif || needFullScreen || needExact) {
             item {
                 SectionCard("Finish setup", warn = true) {
                     if (needLocation) SetupRow("Location, to compute Fajr for where you are", "Allow") {
@@ -183,6 +184,11 @@ fun HomeScreen(resumeTick: Int) {
                     }
                     if (needNotif) SetupRow("Notifications, so the alarm screen can appear", "Allow") {
                         notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    if (needExact) SetupRow("Alarms & reminders permission, so alarms can ring on time", "Open") {
+                        ctx.startActivity(
+                            Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
+                        )
                     }
                     if (needFullScreen) SetupRow("Full-screen alarm over the lock screen", "Open") {
                         ctx.startActivity(

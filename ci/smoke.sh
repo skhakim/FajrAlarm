@@ -19,11 +19,20 @@ run() {
   adb shell am start -W -n $PKG/.MainActivity
   sleep 15
   echo "pid after 15s: [$(adb shell pidof $PKG)]"
-  echo "--- ring screen + service (what the Test button does)"
-  adb shell am start-foreground-service -n $PKG/.alarm.RingService -a com.fajralarm.START --ez test true --es plan_date "" --ei index 0 --ei total 1
-  adb shell am start -n $PKG/.alarm.RingActivity --ez test true
+  echo "--- tap 'Test an alarm now' (starts ring service + ring screen)"
+  for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 600 200; done
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  B=$(grep -o 'text="Test an alarm now"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' ui.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+  echo "button bounds: $B"
+  if [ -n "$B" ]; then
+    X=$(echo "$B" | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1 \3/' | awk '{print int(($1+$2)/2)}')
+    Y=$(echo "$B" | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2 \4/' | awk '{print int(($1+$2)/2)}')
+    adb shell input tap "$X" "$Y"
+  fi
   sleep 10
   echo "pid after ring: [$(adb shell pidof $PKG)]"
+  adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2
   echo "--- crash buffer"
   adb logcat -d -b crash
   echo "--- AndroidRuntime / fatal lines"

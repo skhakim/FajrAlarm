@@ -59,15 +59,21 @@ object AlarmScheduler {
             ctx, 100, Intent(ctx, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        plan.times.forEachIndexed { i, t ->
-            if (t <= now) return@forEachIndexed
-            val intent = ringIntent(ctx)
-                .putExtra(EXTRA_PLAN_DATE, plan.date.toString())
-                .putExtra(EXTRA_INDEX, i)
-                .putExtra(EXTRA_TOTAL, plan.times.size)
-            val op = PendingIntent.getBroadcast(ctx, i, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            // setAlarmClock: exact, fires through Doze, needs no special permission.
-            am.setAlarmClock(AlarmManager.AlarmClockInfo(t, show), op)
+        try {
+            plan.times.forEachIndexed { i, t ->
+                if (t <= now) return@forEachIndexed
+                val intent = ringIntent(ctx)
+                    .putExtra(EXTRA_PLAN_DATE, plan.date.toString())
+                    .putExtra(EXTRA_INDEX, i)
+                    .putExtra(EXTRA_TOTAL, plan.times.size)
+                val op = PendingIntent.getBroadcast(ctx, i, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                // setAlarmClock: exact and fires through Doze.
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(t, show), op)
+            }
+            s.alarmsBlocked = false
+        } catch (e: SecurityException) {
+            // The system refused exact alarms: remember it so the UI can ask for the permission instead of crashing.
+            s.alarmsBlocked = true
         }
     }
 
