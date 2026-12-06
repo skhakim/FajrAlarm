@@ -29,9 +29,11 @@ object LocationHelper {
             else -> null
         } ?: return onResult(last?.toPlace())
         try {
-            LocationManagerCompat.getCurrentLocation(lm, provider, null, ContextCompat.getMainExecutor(ctx)) { loc ->
-                onResult((loc ?: last)?.toPlace())
-            }
+            val noCancel: android.os.CancellationSignal? = null // typed null picks the platform overload
+            LocationManagerCompat.getCurrentLocation(
+                lm, provider, noCancel, ContextCompat.getMainExecutor(ctx),
+                androidx.core.util.Consumer<Location?> { loc -> onResult((loc ?: last)?.toPlace()) },
+            )
         } catch (_: SecurityException) { // e.g. GPS provider with only coarse permission
             onResult(last?.toPlace())
         }
